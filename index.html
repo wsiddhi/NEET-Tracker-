@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Atharva’s NEET Galaxy</title>
+<meta name="claude:search" content="An animated NEET Physics, Chemistry and Biology chapter tracker styled as a galaxy. Finishing a chapter lights a star. It shows percentages, pie-chart planets, ranks and a random next-chapter picker.">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef0ff;--card:#ffffffd9;--ink:#1b1846;--line:#c9c8ee;--p:#1668d9;--c:#d1447a;--b:#0e8a62;--gold:#a86a00}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0c0a24;--card:#19163dd9;--ink:#f0eeff;--line:#37326b;--p:#4cc9ff;--c:#ff6fa8;--b:#4df0a8;--gold:#ffd166}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0c0a24;--card:#19163dd9;--ink:#f0eeff;--line:#37326b;--p:#4cc9ff;--c:#ff6fa8;--b:#4df0a8;--gold:#ffd166}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Nunito,system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:18px;text-align:center}
+h1,h2,.big{font-family:Unbounded,system-ui,sans-serif}
+h1{font-size:clamp(26px,7vw,48px);margin:8px 0}
+canvas{width:100%;max-width:620px;aspect-ratio:1;display:block;margin:auto;cursor:pointer}
+.big{font-size:44px;color:var(--gold)}
+.planets{display:flex;flex-wrap:wrap;justify-content:center;gap:28px;margin:28px 0}
+.orbit{position:relative;width:150px;height:150px;display:grid;place-items:center}
+.orbit:before{content:"";position:absolute;inset:0;border:2px dashed var(--line);border-radius:50%}
+.moon{position:absolute;inset:0;animation:spin 7s linear infinite}
+.moon:after{content:"";position:absolute;top:-6px;left:69px;width:12px;height:12px;border-radius:50%;background:var(--k)}
+.pie{width:112px;height:112px;border-radius:50%;box-shadow:0 0 28px var(--k);animation:bob 4s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+@keyframes bob{50%{transform:translateY(-7px)}}
+button{font:800 15px Nunito,system-ui,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:30px;padding:10px 18px;margin:4px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--k);box-shadow:0 0 16px var(--k)}
+#mission{min-height:3em;font-weight:800;font-size:19px;margin:8px}
+#list{text-align:left;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+h3{grid-column:1/-1;margin:12px 0 0}
+label{display:flex;gap:10px;align-items:center;padding:11px;background:var(--card);border:2px solid var(--line);border-radius:14px;cursor:pointer;transition:transform .2s}
+label:hover{transform:translateX(5px)}
+label:has(:checked){border-color:var(--k);box-shadow:0 0 12px var(--k)}
+input{width:20px;height:20px;flex:none;accent-color:var(--k)}
+.spark{position:fixed;font-size:22px;pointer-events:none;z-index:9}
+#dna{width:140px;margin:16px auto}
+#dna i{display:block;height:5px;margin:5px 0;border-radius:5px;border-inline:12px solid var(--p);background:var(--line);animation:twist 3s ease-in-out infinite}
+#dna i.on{background:var(--gold);box-shadow:0 0 10px var(--gold)}
+@keyframes twist{50%{transform:scaleX(.15)}}
+#space{position:relative;height:56px;margin:8px 24px;font-size:30px;border-bottom:3px dotted var(--line)}
+#space span{position:absolute;bottom:4px;transform:translateX(-50%)}
+#rocket{transition:left 1s linear;z-index:1}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<h1>Atharva’s NEET Galaxy</h1>
+<p>Every chapter is a star. Finish it, then light it up. Tap a star to see its name.</p>
+<canvas id="sky" width="900" height="900" role="img" aria-label="Galaxy of chapter stars"></canvas>
+<div class="big" id="total"></div><div id="rank" aria-live="polite"></div>
+<div id="dna" role="img" aria-label="DNA strand showing overall progress"></div>
+<p id="streak" style="font-weight:800;font-size:19px"></p>
+<label style="display:inline-flex;--k:var(--gold)">Exam date <input type="date" id="date" style="width:auto;font:inherit;color:inherit;background:transparent"></label>
+<p id="count" aria-live="polite"></p>
+<div class="planets" id="planets"></div>
+<button id="pick">🚀 Pick my next mission</button><div id="mission" aria-live="polite"></div>
+<div id="space"><span style="left:0">🌍</span><span style="left:100%">🌕</span><span id="rocket" style="left:0">🚀</span></div>
+<button id="fly">Start a 25-minute study flight</button><div id="clock" class="big" style="font-size:28px"></div>
+<div id="tabs"></div><div id="list"></div>
+<button id="reset">Clear all ticks</button>
+</main>
+<script>
+const subjects={
+Physics:["p","Basic Maths|Vector|Units & Dimensions|Motion in 1-D|Motion in a Plane|Newton's Laws of Motion|Friction|Circular Motion|Work, Energy, and Power|Center of Mass|Collision|Rotational Motion|Gravitation|Elasticity|Fluid Mechanics|Thermal Properties of Matter|Heat Transfer|KTG & Thermodynamics|Simple Harmonic Motion|Wave and Sound Motion|Electrostatics|Electric Potential|Capacitor|Current Electricity|Magnetic Effect of Electric Current|Magnetism & Matter|Electromagnetic Induction|Alternating Current|Electromagnetic Wave|Ray Optics|Wave Optics|Dual Nature|Atoms|Nuclei|Semiconductor"],
+Chemistry:["c","#Physical chemistry|Mole Concept|Atomic Structure|Thermodynamics|Thermochemistry|Chemical Equilibrium|Ionic Equilibrium|Redox Reactions|Solutions|Electrochemistry|Chemical Kinetics|#Inorganic chemistry|Periodic Table|Chemical Bonding|p-Block|d & f-Block|Coordination Compound|Heating Effects (Inorganic)|#Organic chemistry|IUPAC Nomenclature|Isomerism|GOC|Qualitative, Quantitative Analysis and Purification|Hydrocarbons|Haloalkanes & Haloarenes|Alcohols, Phenols and Ethers|Aldehyde, Ketones & Carboxylic Acids|Amines and Diazonium Salts|Biomolecules|Reagent Guide|Name Reactions|Important Oxidizing and Reducing Agent|Solvent and Nucleophilicity|Heating Effects (Organic)|Principles Related to Practical Chemistry"],
+Biology:["b","#Class 11 chapters|The Living World|Biological Classification|Plant Kingdom|Animal Kingdom|Morphology of Flowering Plants|Anatomy of Flowering Plants|Structural Organisation in Animals|Cell: The Unit of Life|Biomolecules|Cell Cycle and Cell Division|Photosynthesis in Higher Plants|Respiration in Plants|Plant Growth and Development|Breathing and Exchange of Gases|Body Fluids and Circulation|Excretory Products and their Elimination|Locomotion and Movement|Neural Control and Coordination|Chemical Coordination and Integration|#Class 12 chapters|Sexual Reproduction in Flowering Plants|Human Reproduction|Reproductive Health|Principles of Inheritance and Variation|Molecular Basis of Inheritance|Evolution|Human Health and Disease|Microbes in Human Welfare|Biotechnology: Principles and Processes|Biotechnology and its Applications|Organisms and Populations|Ecosystem|Biodiversity and Conservation"]};
+const KEY="neet-ticks",$=id=>document.getElementById(id);
+let done={};
+try{done=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const stars=[];
+Object.entries(subjects).forEach(([s,[k,text]],arm)=>{
+  const names=text.split("|").filter(u=>u[0]!=="#");
+  names.forEach((u,i)=>{const t=i/names.length;stars.push({s,k,u,key:s+u,arm,r:70+t*350,a:arm*2.094+t*3.6})});
+});
+let tab="Physics",chosen=null;
+const ctx=$("sky").getContext("2d");
+function sky(time){
+  const css=getComputedStyle(document.documentElement),col=n=>css.getPropertyValue("--"+n);
+  const spin=calm?0:time/24000;
+  ctx.clearRect(0,0,900,900);
+  ctx.shadowBlur=0;ctx.fillStyle=col("ink");
+  for(let i=0;i<140;i++){ctx.globalAlpha=calm?.3:.15+.35*Math.abs(Math.sin(time/900+i));ctx.fillRect(i*373%900,i*587%900,3,3)}
+  ctx.globalAlpha=1;
+  const m=time%4000/700;
+  if(!calm&&m<1){const x=900-m*700,y=60+m*300;ctx.strokeStyle=col("gold");ctx.lineWidth=3;ctx.globalAlpha=1-m;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+110,y-47);ctx.stroke();ctx.globalAlpha=1}
+  for(let arm=0;arm<3;arm++){
+    const lit=stars.filter(s=>s.arm===arm&&done[s.key]&&s.x);
+    if(lit.length<2)continue;
+    ctx.strokeStyle=col(lit[0].k);ctx.lineWidth=2;ctx.globalAlpha=.45;ctx.beginPath();
+    lit.forEach((s,i)=>i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y));ctx.stroke();ctx.globalAlpha=1;
+  }
+  stars.forEach((s,i)=>{
+    s.x=450+Math.cos(s.a+spin)*s.r;s.y=450+Math.sin(s.a+spin)*s.r;
+    const on=done[s.key];
+    ctx.fillStyle=ctx.shadowColor=col(on?s.k:"line");
+    ctx.shadowBlur=on?26:0;
+    ctx.beginPath();ctx.arc(s.x,s.y,on?11+(calm?0:Math.sin(time/300+i)*2.5):7,0,7);ctx.fill();
+    if(s===chosen){ctx.strokeStyle=col("gold");ctx.lineWidth=4;ctx.beginPath();ctx.arc(s.x,s.y,22,0,7);ctx.stroke()}
+  });
+  ctx.shadowBlur=0;ctx.font="56px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("🩺",450,450);
+  requestAnimationFrame(sky);
+}
+function stats(){
+  const n=stars.filter(s=>done[s.key]).length,p=Math.round(n/stars.length*100);
+  $("total").textContent=p+"%";
+  queueMicrotask(count);
+  queueMicrotask(()=>[...$("dna").children].forEach((r,i,a)=>r.className=i<Math.floor(p*a.length/100)?"on":""));
+  const rank=n===stars.length?"Galaxy conquered 👑":p>=75?"Almost a white coat 🥼":p>=50?"Halfway hero ⚡":p>=25?"Rising star 🌟":n?"Liftoff 🚀":"Ready on the launch pad";
+  $("rank").textContent=`${rank} · ${n} of ${stars.length} stars lit`;
+  $("planets").innerHTML=Object.entries(subjects).map(([name,[k]])=>{
+    const all=stars.filter(s=>s.s===name),m=all.filter(s=>done[s.key]).length,q=Math.round(m/all.length*100);
+    return `<div style="--k:var(--${k})"><div class="orbit"><div class="moon"></div><div class="pie" style="background:conic-gradient(var(--${k}) ${m/all.length*360}deg,var(--line) 0)"></div></div><h2 style="font-size:16px">${name}</h2>${q}% · ${m}/${all.length}</div>`}).join("");
+}
+function list(){
+  const [k,text]=subjects[tab];
+  $("tabs").innerHTML=Object.entries(subjects).map(([n,[c]])=>`<button style="--k:var(--${c})" data-t="${n}" aria-pressed="${n===tab}">${n}</button>`).join("");
+  $("list").style.setProperty("--k",`var(--${k})`);
+  $("list").innerHTML=text.split("|").map(u=>u[0]==="#"?`<h3>${u.slice(1)}</h3>`:`<label><input type="checkbox" data-k="${tab+u}" ${done[tab+u]?"checked":""}><span>${u}</span></label>`).join("");
+}
+function burst(el){
+  if(calm)return;
+  const b=el.getBoundingClientRect();
+  for(let i=0;i<16;i++){
+    const d=document.createElement("span");d.className="spark";d.textContent=["✨","⭐","🎉","🧬"][i%4];
+    d.style.left=b.left+"px";d.style.top=b.top+"px";document.body.append(d);
+    d.animate([{transform:"none",opacity:1},{transform:`translate(${Math.random()*220-60}px,${Math.random()*220-140}px) rotate(1turn)`,opacity:0}],900).onfinish=()=>d.remove();
+  }
+}
+$("list").onchange=e=>{
+  done[e.target.dataset.k]=e.target.checked;
+  try{localStorage.setItem(KEY,JSON.stringify(done))}catch(x){}
+  if(e.target.checked){burst(e.target);const d=read("neet-days",[]);if(!d.includes(day(0)))write("neet-days",[...d,day(0)])}
+  stats();streak();
+};
+$("tabs").onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;list()}};
+const show=(s,lead)=>{chosen=s;$("mission").textContent=`${lead} ${s.u} (${s.s})`};
+$("sky").onclick=e=>{
+  const b=e.target.getBoundingClientRect(),x=(e.clientX-b.left)*900/b.width,y=(e.clientY-b.top)*900/b.height;
+  const s=stars.reduce((m,t)=>Math.hypot(t.x-x,t.y-y)<Math.hypot(m.x-x,m.y-y)?t:m);
+  show(s,done[s.key]?"⭐ Lit:":"🌑 Waiting:");tab=s.s;list();
+};
+$("pick").onclick=()=>{
+  const left=stars.filter(s=>!done[s.key]);
+  if(!left.length){$("mission").textContent="Every mission is complete!";return}
+  const s=left[Math.floor(Math.random()*left.length)];
+  show(s,"🎯 Your mission:");tab=s.s;list();
+};
+const day=back=>{const d=new Date();d.setDate(d.getDate()-back);return d.toLocaleDateString("en-CA")};
+function read(k,f){try{return JSON.parse(localStorage.getItem(k))||f}catch(x){return f}}
+function write(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(x){}}
+function streak(){
+  const d=read("neet-days",[]);let i=d.includes(day(0))?0:1,n=0;
+  while(d.includes(day(i++)))n++;
+  $("streak").textContent=n?`🔥 ${n}-day study streak`:"🔥 Tick a chapter to start a streak";
+}
+function count(){
+  const v=$("date").value;
+  if(!v){$("count").textContent="Set the exam date to start the countdown.";return}
+  const days=Math.round((new Date(v+"T00:00")-new Date(day(0)+"T00:00"))/864e5),left=stars.filter(s=>!done[s.key]).length;
+  $("count").textContent=days>0?`⏳ ${days} days to go · about ${Math.ceil(left*7/days)} chapters a week to finish by then`:"That date is today or has passed. Pick a new one.";
+}
+$("date").value=read("neet-date","");
+$("date").onchange=()=>{write("neet-date",$("date").value);count()};
+streak();
+$("dna").innerHTML="<i></i>".repeat(20);
+[...$("dna").children].forEach((r,i)=>r.style.animationDelay=`${-i*.15}s`);
+let flight=null;
+function land(text){clearInterval(flight);flight=null;$("fly").textContent="Start a 25-minute study flight";$("clock").textContent=text}
+$("fly").onclick=()=>{
+  if(flight){land("");$("rocket").style.left="0";return}
+  const length=25*60000,end=Date.now()+length;
+  const tick=()=>{
+    const left=Math.max(0,end-Date.now()),s=Math.ceil(left/1000);
+    $("rocket").style.left=`${100-left/length*100}%`;
+    $("clock").textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+    if(!left){land("Moon landing! Take a 5-minute break 🌕");burst($("rocket"))}
+  };
+  flight=setInterval(tick,1000);$("fly").textContent="Cancel flight";tick();
+};
+let armed=false;
+$("reset").onclick=e=>{
+  if(!armed){armed=true;e.target.textContent="Press again to clear";return}
+  armed=false;e.target.textContent="Clear all ticks";done={};
+  try{localStorage.removeItem(KEY);localStorage.removeItem("neet-days")}catch(x){}
+  stats();list();streak();
+};
+stats();list();requestAnimationFrame(sky);
+</script></body></html>
